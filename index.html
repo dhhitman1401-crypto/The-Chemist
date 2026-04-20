@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>THE CHEMIST - Friend Edition</title>
+    <style>
+        :root { --bg: #0a0f14; --accent: #00d2ff; --text: #e0f2f1; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { margin: 0; font-family: 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); height: 100vh; width: 100vw; overflow: hidden; }
+        
+        .screen { display: none; height: 100vh; width: 100vw; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; }
+        .active { display: flex; }
+
+        h1 { font-size: clamp(2rem, 8vw, 3.5rem); letter-spacing: 4px; color: var(--accent); text-shadow: 0 0 15px rgba(0,210,255,0.5); margin-bottom: 30px; }
+        
+        .btn { background: #1e3a4d; border: 2px solid var(--accent); color: white; padding: 12px 35px; border-radius: 50px; font-size: 1.1rem; margin: 10px; cursor: pointer; transition: 0.3s; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+        .btn:hover { background: var(--accent); color: #000; transform: scale(1.05); }
+
+        input { background: #16212a; border: 2px solid #2d4c5e; padding: 15px; border-radius: 12px; color: white; width: 100%; max-width: 350px; margin-bottom: 25px; outline: none; text-align: center; font-size: 1.1rem; }
+
+        .lab-container { display: flex; flex-direction: column; width: 100%; max-width: 1100px; height: 95vh; margin: auto; gap: 15px; }
+        .left-panel { width: 100%; max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+        
+        .drop-area { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: 100%; }
+        .slot { aspect-ratio: 1/1; background: #0f171e; border: 2px dashed #2d4c5e; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: clamp(1rem, 5vw, 1.5rem); font-weight: bold; color: var(--accent); }
+        .filled { border-style: solid; border-color: var(--accent); background: #1b3d4d; }
+
+        .element-bank { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(75px, 1fr)); gap: 10px; width: 100%; padding: 15px; background: rgba(255,255,255,0.03); border-radius: 15px; border: 1px solid #2d4c5e; }
+        .element-btn { background: #1e2a35; border: 1px solid #3a5a70; padding: 12px 5px; border-radius: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+        .element-btn b { font-size: 1.2rem; color: var(--accent); }
+        .element-btn small { font-size: 0.75rem; opacity: 0.7; margin-top: 4px; }
+        .element-btn.selected { border: 2px solid #fff; background: #264653; }
+
+        #msg { font-weight: bold; font-size: 1.1rem; min-height: 60px; color: var(--accent); display: flex; align-items: center; justify-content: center; padding: 0 10px; }
+
+        @media (min-width: 900px) {
+            .lab-container { flex-direction: row; padding: 20px; }
+            .left-panel { width: 400px; justify-content: center; }
+        }
+
+        .shake { animation: s 0.2s 3; }
+        @keyframes s { 0%,100%{transform:translateX(0)} 25%{transform:translateX(5px)} 75%{transform:translateX(-5px)} }
+    </style>
+</head>
+<body>
+
+    <div id="s1" class="screen active">
+        <h1>THE CHEMIST</h1>
+        <div>
+            <button class="btn" onclick="setL('en')">START IN ENGLISH</button>
+            <button class="btn" onclick="setL('bn')">বাংলায় শুরু করো</button>
+        </div>
+    </div>
+
+    <div id="s2" class="screen">
+        <h2 id="gt" style="line-height: 1.5; margin-bottom: 30px; max-width: 500px;"></h2>
+        <input type="text" id="ni" autocomplete="off">
+        <button class="btn" onclick="go()" id="nxt-btn"></button>
+    </div>
+
+    <div id="s3" class="screen">
+        <div class="lab-container">
+            <div class="left-panel">
+                <div class="drop-area">
+                    <div class="slot" onclick="fS(0)" id="sl0"></div>
+                    <div class="slot" onclick="fS(1)" id="sl1"></div>
+                    <div class="slot" onclick="fS(2)" id="sl2"></div>
+                    <div class="slot" onclick="fS(3)" id="sl3"></div>
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 10px;">
+                    <button class="btn" style="flex:2; margin:0;" onclick="react()">🧪 REACT</button>
+                    <button class="btn" style="flex:1; margin:0; background:#411; border-color:#822" onclick="cl()">🗑️</button>
+                </div>
+                <p id="msg"></p>
+            </div>
+            <div class="element-bank" id="bk"></div>
+        </div>
+    </div>
+
+<script>
+    let ln = 'en', nick = '', sel = null, sls = [null,null,null,null];
+    
+    const els = [{s:'H',n:'Hydrogen'},{s:'He',n:'Helium'},{s:'Li',n:'Lithium'},{s:'Be',n:'Beryllium'},{s:'B',n:'Boron'},{s:'C',n:'Carbon'},{s:'N',n:'Nitrogen'},{s:'O',n:'Oxygen'},{s:'F',n:'Fluorine'},{s:'Ne',n:'Neon'},{s:'Na',n:'Sodium'},{s:'Mg',n:'Magnesium'},{s:'Al',n:'Aluminum'},{s:'Si',n:'Silicon'},{s:'P',n:'Phosphorus'},{s:'S',n:'Sulfur'},{s:'Cl',n:'Chlorine'},{s:'Ar',n:'Argon'},{s:'K',n:'Potassium'},{s:'Ca',n:'Calcium'},{s:'Sc',n:'Scandium'},{s:'Ti',n:'Titanium'},{s:'V',n:'Vanadium'},{s:'Cr',n:'Chromium'},{s:'Mn',n:'Manganese'},{s:'Fe',n:'Iron'},{s:'Co',n:'Cobalt'},{s:'Ni',n:'Nickel'},{s:'Cu',n:'Copper'},{s:'Zn',n:'Zinc'},{s:'Ga',n:'Gallium'},{s:'Ge',n:'Germanium'},{s:'As',n:'Arsenic'},{s:'Se',n:'Selenium'},{s:'Br',n:'Bromine'},{s:'Kr',n:'Krypton'},{s:'Rb',n:'Rubidium'},{s:'Sr',n:'Strontium'},{s:'Y',n:'Yttrium'},{s:'Zr',n:'Zirconium'},{s:'Nb',n:'Niobium'},{s:'Mo',n:'Molybdenum'},{s:'Tc',n:'Technetium'},{s:'Ru',n:'Ruthenium'},{s:'Rh',n:'Rhodium'},{s:'Pd',n:'Palladium'},{s:'Ag',n:'Silver'},{s:'Cd',n:'Cadmium'},{s:'In',n:'Indium'},{s:'Sn',n:'Tin'},{s:'Sb',n:'Antimony'},{s:'Te',n:'Tellurium'},{s:'I',n:'Iodine'},{s:'Xe',n:'Xenon'},{s:'Cs',n:'Cesium'},{s:'Ba',n:'Barium'},{s:'La',n:'Lanthanum'},{s:'Ce',n:'Cerium'},{s:'Pr',n:'Praseodymium'},{s:'Nd',n:'Neodymium'},{s:'Pm',n:'Promethium'},{s:'Sm',n:'Samarium'},{s:'Eu',n:'Europium'},{s:'Gd',n:'Gd'},{s:'Tb',n:'Tb'},{s:'Dy',n:'Dy'},{s:'Ho',n:'Ho'},{s:'Er',n:'Er'},{s:'Tm',n:'Tm'},{s:'Yb',n:'Yb'},{s:'Lu',n:'Lu'},{s:'Hf',n:'Hf'},{s:'Ta',n:'Ta'},{s:'W',n:'W'},{s:'Re',n:'Re'},{s:'Os',n:'Os'},{s:'Ir',n:'Ir'},{s:'Pt',n:'Pt'},{s:'Au',n:'Gold'},{s:'Hg',n:'Mercury'},{s:'Tl',n:'Tl'},{s:'Pb',n:'Lead'},{s:'Bi',n:'Bi'},{s:'Po',n:'Po'},{s:'At',n:'At'},{s:'Rn',n:'Rn'},{s:'Fr',n:'Fr'},{s:'Ra',n:'Ra'},{s:'Ac',n:'Ac'},{s:'Th',n:'Th'},{s:'Pa',n:'Pa'},{s:'U',n:'U'},{s:'Np',n:'Np'},{s:'Pu',n:'Pu'},{s:'Am',n:'Am'},{s:'Cm',n:'Cm'},{s:'Bk',n:'Bk'},{s:'Cf',n:'Cf'},{s:'Es',n:'Es'},{s:'Fm',n:'Fm'},{s:'Md',n:'Md'},{s:'No',n:'No'},{s:'Lr',n:'Lr'},{s:'Rf',n:'Rf'},{s:'Db',n:'Db'},{s:'Sg',n:'Sg'},{s:'Bh',n:'Bh'},{s:'Hs',n:'Hs'},{s:'Mt',n:'Mt'},{s:'Ds',n:'Ds'},{s:'Rg',n:'Rg'},{s:'Cn',n:'Cn'},{s:'Nh',n:'Nh'},{s:'Fl',n:'Fl'},{s:'Mc',n:'Mc'},{s:'Lv',n:'Lv'},{s:'Ts',n:'Ts'},{s:'Og',n:'Og'}];
+
+    const rs = [
+        {r:['H','H','O'], p:'Water (H₂O)', d:'জীবনের মূল ভিত্তি।'},
+        {r:['Na','Cl'], p:'Salt (NaCl)', d:'খাবার লবণ।'},
+        {r:['C','O','O'], p:'Carbon Dioxide (CO₂)', d:'গ্যাস।'},
+        {r:['K','H','H','O'], p:'BOOM!', d:'বিস্ফোরণ!', e:true},
+        {r:['Na','H','H','O'], p:'NaOH', d:'তীব্র ক্ষার।', e:true},
+        {r:['H','Cl'], p:'HCl', d:'অ্যাসিড।'},
+        {r:['N','H','H','H'], p:'Ammonia (NH₃)', d:'তীব্র গন্ধ।'},
+        {r:['C','H','H','H','H'], p:'Methane (CH₄)', d:'জ্বালানি।'},
+        {r:['Fe','O','O','O'], p:'Rust', d:'মরিচা।'},
+        {r:['Au'], p:'Gold', d:'স্বর্ণ।'}
+    ];
+
+    function setL(l){ 
+        ln=l; 
+        document.getElementById('s1').classList.remove('active'); 
+        document.getElementById('s2').classList.add('active'); 
+        const gt = document.getElementById('gt');
+        const nxt = document.getElementById('nxt-btn');
+        if(ln === 'bn') {
+            gt.innerText = "আমি তোমার Chemist বন্ধু Nrm Fuad. তোমার নাম কি?";
+            nxt.innerText = "ল্যাবে চলো";
+            document.getElementById('ni').placeholder = "এখানে লেখো...";
+        } else {
+            gt.innerText = "I am your Chemist friend Nrm Fuad. What is your name?";
+            nxt.innerText = "GO TO LAB";
+            document.getElementById('ni').placeholder = "Write here...";
+        }
+    }
+
+    function go(){ 
+        nick=document.getElementById('ni').value||(ln=='bn'?'বন্ধু':'Friend'); 
+        document.getElementById('s2').classList.remove('active'); 
+        document.getElementById('s3').classList.add('active'); 
+        rb(); 
+    }
+    
+    function rb(){ 
+        const b=document.getElementById('bk'); b.innerHTML='';
+        els.forEach(e=>{ 
+            const d=document.createElement('div'); d.className='element-btn'; 
+            d.innerHTML=`<b>${e.s}</b><small>${e.n}</small>`; 
+            d.onclick=()=>{ sel=e.s; document.querySelectorAll('.element-btn').forEach(x=>x.classList.remove('selected')); d.classList.add('selected'); }; 
+            b.appendChild(d); 
+        });
+    }
+
+    function fS(i){ if(!sel)return; sls[i]=sel; document.getElementById('sl'+i).innerText=sel; document.getElementById('sl'+i).classList.add('filled'); sel=null; document.querySelectorAll('.element-btn').forEach(x=>x.classList.remove('selected')); }
+    function cl(){ sls=[null,null,null,null]; for(let i=0;i<4;i++){ document.getElementById('sl'+i).innerText=''; document.getElementById('sl'+i).classList.remove('filled'); } document.getElementById('msg').innerText=''; }
+
+    function react(){
+        const cur = sls.filter(s=>s!=null).sort(); if(!cur.length)return;
+        let f = rs.find(x=>JSON.stringify(x.r.sort())===JSON.stringify(cur));
+        const m = document.getElementById('msg');
+        if(f){ 
+            m.style.color="#00d2ff"; m.innerText=f.p+": "+f.d; 
+            if(f.e){ document.body.classList.add('shake'); if(navigator.vibrate)navigator.vibrate(500); setTimeout(()=>document.body.classList.remove('shake'),600); } 
+        } else { 
+            let rR = rs[Math.floor(Math.random()*rs.length)]; 
+            let h = rR.r.join(" + "); 
+            m.style.color="#f44"; 
+            m.innerText = ln=='bn'?`ভুল করেছো ${nick}!! কেমন হয় যদি তুমি [ ${h} ] মিশিয়ে দেখো?`:`Wrong ${nick}!! Try [ ${h} ]?`; 
+        }
+    }
+</script>
+</body>
+</html>
